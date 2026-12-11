@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8ece8">
+<meta name="robots" content="noindex">
+<title>چنى في غِراس</title>
+<style>
+:root{
+  --ink:#3a2a28; --ink2:#7d6862; --line:rgba(58,42,40,.1);
+  --blush:#fbeae6; --blush2:#fdf4f1; --rose:#cf9a94; --rose2:#b5726c;
+  --sand:#f7f0e9; --sage:#7d9b83; --gold:#c3a15a; --page:#f8ece8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:var(--page); color:var(--ink); font-size:14px; line-height:1.65;
+  font-family:SF Arabic,"Geeza Pro","Segoe UI",Tahoma,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:620px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 14px}
+.brand{display:flex;flex-direction:column}
+.brand b{font-size:19px}
+.brand span{font-size:11.5px;color:var(--ink2)}
+.pill{font-size:11px;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:14px;margin-bottom:12px;box-shadow:0 12px 30px -28px #5a372d}
+.hero{background:linear-gradient(180deg,#fdf4f1,#fff);border-color:#f0d9d4}
+.hero h1{margin:0 0 2px;font-size:22px}
+.hero p{margin:0;color:var(--ink2);font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:11px;padding:4px 10px;border-radius:999px;background:var(--blush);color:var(--rose2)}
+.chip.sage{background:#eef3ee;color:#5e7a64}
+.chip.gold{background:#f8f2e4;color:#8a6f2c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--sand);border-radius:16px;padding:10px 11px}
+.stat b{display:block;font-size:18px;line-height:1.2}
+.stat span{font-size:11px;color:var(--ink2)}
+h2{font-size:13px;margin:0 0 8px;color:var(--ink2);font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(58,42,40,.06);font-size:13px}
+.row:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;background:#e6dcd7;display:inline-block;margin-inline-end:7px}
+.dot.on{background:var(--sage)}
+.muted{color:var(--ink2);font-size:11.5px;margin:0}
+.block{background:var(--blush2);border-radius:14px;padding:10px 12px;font-size:13px;margin-top:6px}
+.block b{display:block;font-size:11px;color:var(--rose2);margin-bottom:2px;font-weight:600}
+input,textarea,select{
+  width:100%;border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+  font-family:inherit;font-size:13.5px;background:#fff;color:var(--ink)
+}
+textarea{resize:vertical;min-height:64px}
+button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:9px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button.pri{background:var(--sage);border-color:var(--sage);color:#fff}
+button.rose{background:var(--blush);border-color:#f0d9d4;color:var(--rose2)}
+button:disabled{opacity:.55}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{flex:1}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.msg{font-size:12px;color:var(--rose2);margin:8px 2px 0}
+.ok{color:#5e7a64}
+.hide{display:none}
+.bar{height:6px;border-radius:999px;background:var(--blush);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--rose);border-radius:999px}
+.foot{text-align:center;color:var(--ink2);font-size:11px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top">
+    <div class="brand"><b>چنى في غِراس</b><span>تقدمها اللي بتشاركه معاك</span></div>
+    <span class="pill" id="who">—</span>
+  </div>
+  <div id="main"><div class="card"><p class="muted">بفتح...</p></div></div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var SUPA='https://ehtygwiciwetyvfftvqr.supabase.co';
+  var AKEY='sb_publishable_qwMnlCvLAj7JZLwsTzhWyw_Z6jgBXcl';
+  var LS_AHMED='ahmed.session.v1', LS_OWN='ghiras.companion.v1';
+  var S={session:null,owner:null,link:null,summary:null,updatedAt:null,sugs:[],kind:'nudge',err:''};
+
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function ar(n){return Number(n||0).toLocaleString('ar-EG');}
+  function when(iso){
+    if(!iso) return '';
+    var d=new Date(iso), m=Math.round((Date.now()-d.getTime())/60000);
+    if(m<1) return 'دلوقتي';
+    if(m<60) return 'من '+ar(m)+' دقيقة';
+    if(m<1440) return 'من '+ar(Math.round(m/60))+' ساعة';
+    return d.toLocaleDateString('ar-EG');
+  }
+
+  function loadSession(){
+    try{
+      var a=localStorage.getItem(LS_AHMED);
+      if(a){var s=JSON.parse(a); if(s&&s.access_token&&s.refresh_token) return s;}
+      var o=localStorage.getItem(LS_OWN);
+      if(o){var t=JSON.parse(o); if(t&&t.access_token&&t.refresh_token) return t;}
+    }catch(e){}
+    return null;
+  }
+  function saveSession(s){
+    S.session=s;
+    try{
+      if(localStorage.getItem(LS_AHMED)) localStorage.setItem(LS_AHMED,JSON.stringify(s));
+      localStorage.setItem(LS_OWN,JSON.stringify(s));
+    }catch(e){}
+  }
+  function clearSession(){
+    S.session=null;
+    try{localStorage.removeItem(LS_OWN);}catch(e){}
+  }
+
+  function refresh(){
+    var s=S.session;
+    if(!s||!s.refresh_token) return Promise.reject(new Error('NO_SESSION'));
+    return fetch(SUPA+'/auth/v1/token?grant_type=refresh_token',{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:AKEY},
+      body:JSON.stringify({refresh_token:s.refresh_token})
+    }).then(function(r){return r.json().catch(function(){return{};}).then(function(d){
+      if(!r.ok||!d.access_token){clearSession();throw new Error('انتهت الجلسة، سجّل الدخول تاني');}
+      var ns={access_token:d.access_token,refresh_token:d.refresh_token||s.refresh_token,
+        expires_at:Math.floor(Date.now()/1000)+(d.expires_in||3600),user:d.user||s.user};
+      saveSession(ns);
+      return ns.access_token;
+    });});
+  }
+  function token(){
+    var s=S.session;
+    if(!s) return Promise.reject(new Error('NO_SESSION'));
+    var now=Math.floor(Date.now()/1000);
+    if(s.access_token&&s.expires_at&&s.expires_at-now>90) return Promise.resolve(s.access_token);
+    return refresh();
+  }
+  function api(path,opt){
+    opt=opt||{};
+    return token().then(function(tk){
+      return fetch(SUPA+path,{
+        method:opt.method||'GET',
+        headers:Object.assign({apikey:AKEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},opt.headers||{}),
+        body:opt.body===undefined?undefined:JSON.stringify(opt.body)
+      }).then(function(r){
+        return r.text().then(function(txt){
+          var data=null; if(txt){try{data=JSON.parse(txt);}catch(e){data=txt;}}
+          if(r.status===401&&!opt.retried){ if(S.session) S.session.expires_at=0; saveSession(S.session); return api(path,Object.assign({},opt,{retried:true})); }
+          if(!r.ok){ throw new Error((data&&(data.message||data.hint||data.details))||('HTTP '+r.status)); }
+          return data;
+        });
+      });
+    });
+  }
+
+  function signIn(email,pass){
+    return fetch(SUPA+'/auth/v1/token?grant_type=password',{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:AKEY},
+      body:JSON.stringify({email:String(email||'').trim(),password:String(pass||'')})
+    }).then(function(r){return r.json().catch(function(){return{};}).then(function(d){
+      if(!r.ok||!d.access_token) throw new Error('الإيميل أو كلمة السر مش مظبوطين.');
+      saveSession({access_token:d.access_token,refresh_token:d.refresh_token,
+        expires_at:Math.floor(Date.now()/1000)+(d.expires_in||3600),user:d.user});
+      return d.user;
+    });});
+  }
+
+  function renderLogin(msg){
+    $('who').textContent='مش مسجل';
+    $('main').innerHTML=
+      '<div class="card"><h2>دخول</h2>'+
+      '<p class="muted">سجّل دخولك بنفس الإيميل وكلمة السر بتوع تطبيقك (أحمد). مش محتاج تسجل تاني لو التطبيق فاتح على نفس المتصفح.</p>'+
+      '<div style="margin-top:10px"><input id="em" type="email" placeholder="الإيميل" dir="ltr" autocomplete="username"></div>'+
+      '<div style="margin-top:8px"><input id="pw" type="password" placeholder="كلمة السر" dir="ltr" autocomplete="current-password"></div>'+
+      '<div class="btnrow"><button class="pri" id="go">دخول</button></div>'+
+      '<p class="msg" id="m">'+esc(msg||'')+'</p></div>';
+    $('go').onclick=function(){
+      var b=this; b.disabled=true; b.textContent='بسجل...';
+      signIn($('em').value,$('pw').value).then(boot).catch(function(e){
+        b.disabled=false; b.textContent='دخول'; $('m').textContent=e.message||'مش قادر أسجل.';
+      });
+    };
+  }
+
+  function renderShell(){
+    var sum=S.summary||{};
+    var lv=sum.level||{};
+    var t=sum.today||{}, w=sum.week||{};
+    var html='';
+
+    html+='<div class="card hero">'+
+      '<h1>'+esc(sum.name||'چنى')+'</h1>'+
+      '<p>'+ (S.updatedAt? 'آخر تحديث: '+esc(when(S.updatedAt)) : 'لسه مفيش تحديث') +'</p>'+
+      '<div class="chips">'+
+        '<span class="chip gold">'+esc(lv.name||'بذرة')+'</span>'+
+        '<span class="chip sage">'+ar(sum.points)+' نقطة</span>'+
+        (Number(sum.streak)>0? '<span class="chip">🔥 '+ar(sum.streak)+' يوم متتابع</span>':'')+
+      '</div>'+
+      (lv.next? '<div class="bar"><i style="width:'+Math.round((lv.progress||0)*100)+'%"></i></div><p class="muted" style="margin-top:6px">باقي '+ar(lv.remaining)+' نقطة على «'+esc(lv.next)+'»</p>':'')+
+    '</div>';
+
+    html+='<div class="card"><h2>النهاردة</h2><div class="grid">'+
+      '<div class="stat"><b>'+ar(t.tasksDone)+'</b><span>مهام خلصتها</span></div>'+
+      '<div class="stat"><b>'+ar(t.habitsDone)+' / '+ar(t.habitsTotal)+'</b><span>عادات</span></div>'+
+      '<div class="stat"><b>'+ar(t.prayers)+' / ٥</b><span>صلوات</span></div>'+
+      '<div class="stat"><b>'+ar(t.quran)+'</b><span>صفحات قرآن</span></div>'+
+      '</div>'+
+      (Number(t.tasksOpen)>0? '<p class="muted" style="margin-top:8px">فاضل '+ar(t.tasksOpen)+' مهمة النهاردة</p>':'')+
+    '</div>';
+
+    html+='<div class="card"><h2>الأسبوع</h2><div class="grid">'+
+      '<div class="stat"><b>'+ar(w.tasksDone)+'</b><span>مهام خلصتها</span></div>'+
+      '<div class="stat"><b>'+ar(w.activeDays)+' / ٧</b><span>أيام فيها عمل</span></div>'+
+      '<div class="stat"><b>'+ar(w.studyMinutes)+'</b><span>دقيقة مذاكرة</span></div>'+
+      '<div class="stat"><b>'+ar(w.quranPages)+'</b><span>صفحات قرآن</span></div>'+
+      '</div></div>';
+
+    var hb=sum.habits||[];
+    if(hb.length){
+      html+='<div class="card"><h2>العادات</h2>';
+      hb.forEach(function(h){
+        html+='<div class="row"><span><i class="dot'+(h.today?' on':'')+'"></i>'+esc(h.n)+'</span>'+
+          (h.streak? '<span class="muted">'+ar(h.streak)+' يوم</span>':'<span class="muted">—</span>')+'</div>';
+      });
+      html+='</div>';
+    }
+
+    if(sum.mood){
+      html+='<div class="card"><h2>المزاج</h2>';
+      if(sum.mood.avg!=null) html+='<div class="row"><span>متوسط الأسبوع</span><span>'+ar(sum.mood.avg)+' / ٥</span></div>';
+      if(sum.mood.weekMood!=null) html+='<div class="row"><span>تقييم الأسبوع</span><span>'+ar(sum.mood.weekMood)+' / ٥</span></div>';
+      if(sum.mood.avg==null&&sum.mood.weekMood==null) html+='<p class="muted">مفيش حاجة مسجلة الأسبوع ده.</p>';
+      html+='</div>';
+    }
+
+    if(sum.reflection){
+      html+='<div class="card"><h2>تأمل الأسبوع</h2>';
+      if(sum.reflection.wins) html+='<div class="block"><b>اللي نجح</b>'+esc(sum.reflection.wins)+'</div>';
+      if(sum.reflection.learn) html+='<div class="block"><b>اللي اتعلمته</b>'+esc(sum.reflection.learn)+'</div>';
+      if(sum.reflection.next) html+='<div class="block"><b>الخطوة الجاية</b>'+esc(sum.reflection.next)+'</div>';
+      html+='</div>';
+    }
+
+    if(sum.gratitude&&sum.gratitude.length){
+      html+='<div class="card"><h2>امتنان</h2>';
+      sum.gratitude.forEach(function(g){ html+='<div class="row"><span>'+esc(g.t)+'</span><span class="muted">'+esc(g.d)+'</span></div>'; });
+      html+='</div>';
+    }
+
+    var lec=sum.lectures||[];
+    if(lec.length){
+      html+='<div class="card"><h2>محاضراتها</h2>';
+      lec.slice(0,8).forEach(function(l){ html+='<div class="row"><span>'+esc(l.t)+'</span><span class="muted">'+esc(l.d)+'</span></div>'; });
+      html+='</div>';
+    }
+
+    html+='<div class="card"><h2>ابعتلها</h2>'+
+      '<div class="seg"><button id="k1" class="'+(S.kind==='nudge'?'on':'')+'">تشجيع</button>'+
+      '<button id="k2" class="'+(S.kind==='task'?'on':'')+'">مهمة</button></div>'+
+      '<textarea id="body" maxlength="240" placeholder="'+(S.kind==='task'?'مثال: خدي ١٠ دقايق للمراجعة قبل ما تنامي':'مثال: شفت اللي عملتيه النهاردة، حلو أوي.')+'"></textarea>'+
+      '<div class="btnrow"><button class="pri" id="send">ابعت</button></div>'+
+      '<p class="msg" id="sm"></p></div>';
+
+    var pend=(S.sugs||[]).filter(function(s){return s.status==='pending';});
+    var done=(S.sugs||[]).filter(function(s){return s.status!=='pending';}).slice(0,5);
+    html+='<div class="card"><h2>اللي بعتّه</h2>';
+    if(!pend.length&&!done.length) html+='<p class="muted">لسه مبعتش حاجة.</p>';
+    pend.forEach(function(s){
+      html+='<div class="row"><span>'+esc(s.body)+'</span><span class="muted">'+(s.kind==='task'?'مهمة':'تشجيع')+' — مستنية</span></div>';
+    });
+    done.forEach(function(s){
+      html+='<div class="row"><span class="muted">'+esc(s.body)+'</span><span class="muted">'+(s.status==='accepted'?'قبلتها':'رفضتها')+'</span></div>';
+    });
+    html+='</div>';
+
+    html+='<p class="foot">اليوميات والأفكار الخاصة مش بتظهر هنا. اللي بتشوفه هو اللي چنى اختارت تشاركه.</p>';
+
+    $('main').innerHTML=html;
+    $('k1').onclick=function(){S.kind='nudge';renderShell();};
+    $('k2').onclick=function(){S.kind='task';renderShell();};
+    $('send').onclick=function(){
+      var b=this, body=String($('body').value||'').trim();
+      if(!body){ $('sm').textContent='اكتب حاجة الأول.'; return; }
+      b.disabled=true;
+      api('/rest/v1/ghiras_suggestions',{method:'POST',headers:{Prefer:'return=minimal'},
+        body:{owner_id:S.owner,from_id:(S.session.user||{}).id,kind:S.kind,body:body}
+      }).then(function(){
+        $('sm').textContent='وصلتلها. هتشوفها في التطبيق.';
+        $('sm').className='msg ok';
+        return loadData();
+      }).catch(function(e){
+        b.disabled=false;
+        $('sm').textContent='مش قادر أبعت: '+e.message;
+      });
+    };
+  }
+
+  function loadData(){
+    return api('/rest/v1/ghiras_links?select=owner_id,companion_name').then(function(rows){
+      var l=(rows||[])[0];
+      if(!l){ S.owner=null; S.link=null; return null; }
+      S.link=l; S.owner=l.owner_id;
+      return Promise.all([
+        api('/rest/v1/ghiras_shared?select=summary,updated_at&owner_id=eq.'+S.owner),
+        api('/rest/v1/ghiras_suggestions?select=id,kind,body,status,created_at&owner_id=eq.'+S.owner+'&from_id=eq.'+(S.session.user||{}).id+'&order=created_at.desc&limit=20')
+      ]).then(function(res){
+        var sh=(res[0]||[])[0];
+        S.summary=sh?sh.summary:null;
+        S.updatedAt=sh?sh.updated_at:null;
+        S.sugs=res[1]||[];
+      });
+    });
+  }
+
+  function boot(){
+    S.session=loadSession();
+    if(!S.session){ renderLogin(''); return; }
+    $('who').textContent=(S.session.user&&S.session.user.email)||'—';
+    $('main').innerHTML='<div class="card"><p class="muted">بجيب بيانات چنى...</p></div>';
+    loadData().then(function(){
+      if(!S.owner){
+        $('main').innerHTML='<div class="card"><h2>مفيش ربط</h2><p class="muted">مفيش حد مربوط بحسابك للمتابعة دلوقتي. لو چنى عملت الربط، هتلاقيها هنا.</p></div>';
+        return;
+      }
+      renderShell();
+    }).catch(function(e){
+      if(String(e.message||'').indexOf('انتهت')>=0){ renderLogin('انتهت الجلسة.'); return; }
+      $('main').innerHTML='<div class="card"><h2>مش قادر أجيب البيانات</h2><p class="muted">'+esc(e.message||'')+'</p>'+
+        '<div class="btnrow"><button class="pri" id="rt">جرّب تاني</button></div></div>';
+      $('rt').onclick=boot;
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
