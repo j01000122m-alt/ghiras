@@ -1301,27 +1301,32 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       });
     }
 
+    var DEFAULT_REM = 'وقفة صغيرة مع نفسك 🌿';
     var time = el('input', { class: 'ghx-in', type: 'time', value: '20:00', style: 'max-width:130px' });
     var txt = el('input', { class: 'ghx-in', type: 'text', maxlength: '60', placeholder: 'مثال: وقفة صغيرة مع نفسك قبل النوم' });
+    var rmsg = el('p', { class: 'ghx-muted', style: 'margin-top:6px' });
     var add = el('button', { class: 'ghx-b', type: 'button', text: '+ ضيفي تذكير' });
     add.addEventListener('click', function () {
-      var t = String(txt.value || '').trim();
-      if (!t) { toast('اكتبي جملة التذكير.'); return; }
-      if (!time.value) { toast('اختاري الوقت.'); return; }
+      var typed = String(txt.value || '').trim();
+      var t = typed || DEFAULT_REM;
+      if (!time.value) { rmsg.textContent = 'اختاري الوقت الأول.'; return; }
       add.disabled = true;
+      rmsg.textContent = '';
       addReminder(t, time.value + ':00').then(function () {
         txt.value = '';
         add.disabled = false;
-        toast('اتضاف.');
+        rmsg.textContent = typed ? 'اتضاف.' : 'اتضاف، وهيوصل بالجملة الافتراضية.';
         loadList();
       }).catch(function (e) {
         add.disabled = false;
-        toast('ما اتحفظش: ' + ((e && e.message) || ''));
+        rmsg.textContent = 'ما اتحفظش: ' + ((e && e.message) || 'جرّبي تاني.');
       });
     });
     box.appendChild(el('div', { class: 'ghx-row', style: 'margin-top:8px' }, [time]));
     box.appendChild(el('div', { class: 'ghx-row', style: 'margin-top:8px' }, [txt]));
+    box.appendChild(el('p', { class: 'ghx-muted', style: 'margin-top:4px', text: 'لو سيبتي الكلام فاضي، التذكير هيقول: «' + DEFAULT_REM + '»' }));
     box.appendChild(el('div', { class: 'ghx-row', style: 'margin-top:8px' }, [add]));
+    box.appendChild(rmsg);
     box.appendChild(el('p', { class: 'ghx-muted', style: 'margin-top:8px', text: 'التذكير بيوصل في حدود ٥ دقايق من الميعاد، وممكن يتأخر لو التليفون في توفير طاقة. لو عندك شاومي أو سامسونج، اسمحي لكروم يشتغل في الخلفية.' }));
 
     loadList();
