@@ -256,7 +256,7 @@ Error generating stack: `+o.message+`
       study: { minutes: studyMin, week: studyWeek },
       habits: habitList,
       lectures: ((lec.items) || []).slice(0, 30).map(function (x) {
-        return { t: String(x.t || '').slice(0, 80), d: String(x.d || '').slice(0, 10) };
+        return { t: String(x.t || '').slice(0, 80), d: String(x.d || '').slice(0, 10), c: (x.cat || 'din') };
       }),
       updatedAt: new Date().toISOString()
     };
@@ -587,6 +587,9 @@ Error generating stack: `+o.message+`
     + '.ghx-tag.t2{background:#eef3ee;color:#5e7a64}'
     + '.ghx-thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#f7f0e9;flex:0 0 auto}'
     + '.ghx-full{width:100%;border-radius:16px;display:block;background:#fff}'
+    + '.ghx-seg{display:flex;gap:6px;margin-bottom:10px}'
+    + '.ghx-segb{flex:1;border:1px solid rgba(58,42,40,.14);background:#fff;color:#3a2a28;border-radius:14px;padding:9px 6px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}'
+    + '.ghx-segb.on{background:#3a2a28;border-color:#3a2a28;color:#fff}'
     + '.ghx-sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(58,42,40,.07)}'
     + '.ghx-sw:last-child{border-bottom:0}'
     + '.ghx-sw input{width:18px;height:18px;accent-color:#7d9b83}'
@@ -625,7 +628,7 @@ Error generating stack: `+o.message+`
     if (document.getElementById('ghx-dock')) return;
     var dock = el('div', { id: 'ghx-dock' });
     dock.appendChild(dockBtn('ghx-rose', ICON.heart, 'يومي تقل', openHeavy));
-    dock.appendChild(dockBtn('ghx-sand', ICON.book, 'محاضراتي', openLectures));
+    dock.appendChild(dockBtn('ghx-sand', ICON.book, 'شنطتي', openLectures));
     var syncW = dockBtn('ghx-sage', ICON.cloud, 'المزامنة', openSync);
     syncW.id = 'ghx-syncwrap';
     dock.appendChild(syncW);
@@ -783,13 +786,19 @@ Error generating stack: `+o.message+`
     card.appendChild(ok);
   }
 
-/* ------------------------------- محاضراتي ------------------------------- */
+/* --------------------------------- شنطتي --------------------------------- */
   function lectures() {
     var l = rd(K_LEC, {}) || {};
     if (!Array.isArray(l.items)) l.items = [];
+    l.items.forEach(function (it) { if (it && !it.cat) it.cat = 'din'; });
     return l;
   }
   function saveLectures(l) { wr(K_LEC, l); }
+
+  var LEC_TABS = [
+    { k: 'din', n: 'محاضرات ودروس', sub: 'التشجيرات والحاجات اللي بتلخصيها من محاضرة أو درس.' },
+    { k: 'study', n: 'مذاكرة', sub: 'تلخيصات وملفات المذاكرة.' }
+  ];
 
   function compressImage(file, cb) {
     var fr = new FileReader();
@@ -820,29 +829,47 @@ Error generating stack: `+o.message+`
   }
 
   function openLectures() {
-    var s = sheet('محاضراتي');
+    var s = sheet('شنطتي');
     var card = s.card;
+    var tab = 'din';
+
+    function tabInfo(k) {
+      for (var i = 0; i < LEC_TABS.length; i++) if (LEC_TABS[i].k === k) return LEC_TABS[i];
+      return LEC_TABS[0];
+    }
 
     function render() {
       card.innerHTML = '';
       card.appendChild(el('div', { class: 'ghx-head' }, [
-        el('div', { class: 'ghx-title', text: 'محاضراتي' }),
+        el('div', { class: 'ghx-title', text: 'شنطتي' }),
         el('button', { class: 'ghx-x', type: 'button', text: '✕', onclick: s.close })
       ]));
+
+      var seg = el('div', { class: 'ghx-seg' });
+      LEC_TABS.forEach(function (t) {
+        var b = el('button', { class: 'ghx-segb' + (tab === t.k ? ' on' : ''), type: 'button', text: t.n });
+        b.addEventListener('click', function () { tab = t.k; render(); });
+        seg.appendChild(b);
+      });
+      card.appendChild(seg);
+
+      var info = tabInfo(tab);
+      card.appendChild(el('p', { class: 'ghx-muted', style: 'margin:2px 2px 10px', text: info.sub }));
+
       var l = lectures();
-      var items = l.items.slice().sort(function (a, b) { return String(b.d || '') < String(a.d || '') ? -1 : 1; });
+      var items = l.items.filter(function (x) { return (x.cat || 'din') === tab; })
+        .sort(function (a, b) { return String(b.d || '') < String(a.d || '') ? -1 : 1; });
 
-      card.appendChild(el('p', { class: 'ghx-muted', style: 'margin:0 2px 10px',
-        text: 'التشجيرات والملاحظات اللي بنعملها مع بعض، تفتحيها في أي وقت من غير نت.' }));
-
-      var add = el('button', { class: 'ghx-b pri', type: 'button', text: '+ إضافة محاضرة' });
-      add.addEventListener('click', function () { form(); });
+      var add = el('button', { class: 'ghx-b pri', type: 'button', text: '+ إضافة' });
+      add.addEventListener('click', function () { form(tab); });
       card.appendChild(el('div', { class: 'ghx-row', style: 'margin-bottom:12px' }, [add]));
 
       if (!items.length) {
         card.appendChild(el('div', { class: 'ghx-box' }, [
           el('p', { class: 'ghx-p', text: 'لسه مفيش حاجة هنا.' }),
-          el('p', { class: 'ghx-muted', text: 'أول ما نعمل تشجير لمحاضرة، هيتحفظ هنا وتقدري تفتحيه أوفلاين.' })
+          el('p', { class: 'ghx-muted', text: tab === 'din'
+            ? 'أول ما نعمل تشجير لمحاضرة، هيتحفظ هنا وتقدري تفتحيه أوفلاين.'
+            : 'أي تلخيص أو ملف مذاكرة بتحفظيه، هتلاقيه هنا في أي وقت.' })
         ]));
         return;
       }
@@ -863,13 +890,13 @@ Error generating stack: `+o.message+`
       card.appendChild(box);
     }
 
-    function form() {
+    function form(cat) {
       card.innerHTML = '';
       card.appendChild(el('div', { class: 'ghx-head' }, [
-        el('div', { class: 'ghx-title', text: 'محاضرة جديدة' }),
+        el('div', { class: 'ghx-title', text: 'إضافة لـ' + tabInfo(cat).n }),
         el('button', { class: 'ghx-x', type: 'button', text: '✕', onclick: s.close })
       ]));
-      var title = el('input', { class: 'ghx-in', type: 'text', placeholder: 'عنوان المحاضرة', maxlength: '80' });
+      var title = el('input', { class: 'ghx-in', type: 'text', placeholder: cat === 'din' ? 'عنوان المحاضرة أو الدرس' : 'عنوان التلخيص أو الملف', maxlength: '80' });
       var date = el('input', { class: 'ghx-in', type: 'date', value: today() });
       var note = el('textarea', { class: 'ghx-in', rows: '3', placeholder: 'ملاحظات (اختياري)' });
       var file = el('input', { type: 'file', accept: 'image/*', style: 'font-size:12px' });
@@ -891,21 +918,21 @@ Error generating stack: `+o.message+`
         el('div', { class: 'ghx-lab', text: 'العنوان' }), title,
         el('div', { class: 'ghx-lab', text: 'التاريخ', style: 'margin-top:8px' }), date,
         el('div', { class: 'ghx-lab', text: 'ملاحظات', style: 'margin-top:8px' }), note,
-        el('div', { class: 'ghx-lab', text: 'صورة التشجير', style: 'margin-top:8px' }), file, preview
+        el('div', { class: 'ghx-lab', text: 'صورة', style: 'margin-top:8px' }), file, preview
       ]));
 
       var save = el('button', { class: 'ghx-b pri', type: 'button', text: 'احفظي' });
       var cancel = el('button', { class: 'ghx-b ghost', type: 'button', text: 'رجوع', onclick: render });
       save.addEventListener('click', function () {
         var t = String(title.value || '').trim();
-        if (!t) { toast('اكتبي عنوان المحاضرة.'); return; }
+        if (!t) { toast('اكتبي العنوان الأول.'); return; }
         var l = lectures();
         l.items.unshift({
-          id: uid(), t: t.slice(0, 80), d: String(date.value || today()), note: String(note.value || '').slice(0, 2000),
-          img: picked.img || null, cr: Date.now()
+          id: uid(), cat: cat, t: t.slice(0, 80), d: String(date.value || today()),
+          note: String(note.value || '').slice(0, 2000), img: picked.img || null, cr: Date.now()
         });
         if (JSON.stringify(l).length > 3200000) {
-          toast('الصور كتير أوي على مساحة التطبيق. امسحي محاضرة قديمة الأول.');
+          toast('الصور كتير أوي على مساحة التطبيق. امسحي حاجة قديمة الأول.');
           return;
         }
         saveLectures(l);
@@ -919,13 +946,16 @@ Error generating stack: `+o.message+`
     function viewer(it) {
       card.innerHTML = '';
       card.appendChild(el('div', { class: 'ghx-head' }, [
-        el('div', { class: 'ghx-title', text: String(it.t || 'محاضرة') }),
+        el('div', { class: 'ghx-title', text: String(it.t || '') }),
         el('button', { class: 'ghx-x', type: 'button', text: '✕', onclick: s.close })
       ]));
-      card.appendChild(el('p', { class: 'ghx-muted', text: String(it.d || '') }));
+      card.appendChild(el('div', { class: 'ghx-row', style: 'margin-bottom:6px' }, [
+        el('span', { class: 'ghx-tag' + ((it.cat || 'din') === 'study' ? ' t2' : ''), text: tabInfo(it.cat || 'din').n }),
+        el('span', { class: 'ghx-muted', text: String(it.d || '') })
+      ]));
       if (it.img) card.appendChild(el('img', { class: 'ghx-full', src: it.img, alt: String(it.t || '') }));
       if (it.note) card.appendChild(el('div', { class: 'ghx-box', style: 'margin-top:10px' }, [el('p', { class: 'ghx-p', style: 'white-space:pre-wrap', text: String(it.note) })]));
-      var del = el('button', { class: 'ghx-b rose', type: 'button', text: 'مسح المحاضرة' });
+      var del = el('button', { class: 'ghx-b rose', type: 'button', text: 'مسح' });
       del.addEventListener('click', function () {
         if (!window.confirm('تمسحي «' + String(it.t || '') + '»؟')) return;
         var l = lectures();
@@ -1307,6 +1337,7 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       if (!l.items.length && SEED_LECTURE_IMG) {
         l.items.push({
           id: 'lec-ramadan-1',
+          cat: 'din',
           t: 'تشجير محاضرة رمضان ١ — ليه الاستعداد',
           d: '2026-12-11',
           note: 'سلسلة الاستعداد لرمضان ١٤٤٧ · الدرس الأول.\nالمحاور: توبة وافتقار · افعل · اترك.\nفكرته: رمضان مش يوم، ده ٣ حاجات تبدأيها من دلوقتي — رجب زرع، شعبان سقي، ورمضان حصاد.',
