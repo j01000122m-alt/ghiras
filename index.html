@@ -662,6 +662,16 @@ Error generating stack: `+o.message+`
     d = d || new Date();
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
+  function weekKey() {
+    var now = new Date(), back = (now.getDay() - 6 + 7) % 7;
+    return dkey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+  }
+  function rotationIndex(n) {
+    var wk = weekKey().split('-').map(Number);
+    var ms = Date.UTC(wk[0], wk[1] - 1, wk[2]) - Date.UTC(2026, 0, 3);
+    var w = Math.floor(ms / 604800000);
+    return (((w * 3) % n) + n) % n;
+  }
   function weekKeys() {
     var now = new Date(), dow = now.getDay(), back = (dow - 6 + 7) % 7, out = [];
     for (var i = 0; i <= 6; i++) {
@@ -874,17 +884,37 @@ Error generating stack: `+o.message+`
       card.appendChild(row);
     });
 
-    var reward = (g.rewards || [])[0];
-    var streakDays = g.streakDays || 0;
+    var pool = g.rewardPool || [];
+    var wk = weekKey();
+    var pick = (g.rewardPick && g.rewardPick.week === wk) ? g.rewardPick : null;
     var foot = el('div', { style: 'border-top:1px solid rgba(58,42,40,.08);margin-top:12px;padding-top:10px' });
-    if (reward && reward.text) {
-      var left = Math.max(0, (reward.n || 7) - streakDays);
-      var msg = left === 0 ? 'وصلتي لمكافأتك: ' + reward.text + ' 🎉'
-        : 'مكافأتك: ' + reward.text + ' — فاضل ' + arNum(left) + ' يوم';
+    var streakDays = g.streakDays || 0;
+
+    if (pick) {
+      var left = Math.max(0, 7 - streakDays);
+      var msg = left === 0 ? 'وصلتي لمكافأتك: ' + pick.text + ' 🎉'
+        : 'مكافأة الأسبوع: ' + pick.text + ' — فاضل ' + arNum(left) + ' يوم';
       foot.appendChild(el('p', { class: 'ghx-p', style: 'margin:0', text: msg }));
       foot.appendChild(el('div', { class: 'ghx-muted', style: 'margin-top:4px', text: 'أيام كاملة ورا بعض: ' + arNum(streakDays) }));
+    } else if (pool.length >= 3) {
+      var idx = rotationIndex(pool.length);
+      var opts = [pool[idx], pool[(idx + 1) % pool.length], pool[(idx + 2) % pool.length]];
+      foot.appendChild(el('div', { class: 'ghx-muted', style: 'margin-bottom:6px', text: 'اختاري مكافأتك للأسبوع ده — بتتغير كل أسبوع' }));
+      opts.forEach(function (txt) {
+        var b = stepBtn(txt, '', function () {
+          var g2 = goalsData();
+          g2.rewardPick = { week: wk, text: txt };
+          saveGoals(g2);
+          renderSteps();
+        });
+        b.style.marginTop = '6px';
+        b.style.display = 'block';
+        b.style.width = '100%';
+        b.style.textAlign = 'center';
+        foot.appendChild(b);
+      });
     } else {
-      var inp = el('input', { class: 'ghx-in', type: 'text', maxlength: '60', placeholder: 'مكافأتك بعد ٧ أيام... (اكتبيها إنتي)' });
+      var inp = el('input', { class: 'ghx-in', type: 'text', maxlength: '60', placeholder: 'مكافأتك بعد ٧ أيام...' });
       foot.appendChild(el('div', { class: 'ghx-muted', style: 'margin-bottom:6px', text: 'حددي مكافأتك إنتي — لما تكملي ٧ أيام ورا بعض' }));
       foot.appendChild(el('div', { class: 'ghx-row' }, [
         inp,
@@ -892,7 +922,7 @@ Error generating stack: `+o.message+`
           var v = String(inp.value || '').trim();
           if (!v) return;
           var g2 = goalsData();
-          g2.rewards = [{ id: 'rw1', n: 7, text: v }];
+          g2.rewardPool = [v];
           saveGoals(g2);
           renderSteps();
         })
