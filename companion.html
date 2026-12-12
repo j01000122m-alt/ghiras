@@ -80,7 +80,7 @@ button:disabled{opacity:.55}
   var SUPA='https://ehtygwiciwetyvfftvqr.supabase.co';
   var AKEY='sb_publishable_qwMnlCvLAj7JZLwsTzhWyw_Z6jgBXcl';
   var LS_AHMED='ahmed.session.v1', LS_OWN='ghiras.companion.v1';
-  var S={session:null,owner:null,link:null,summary:null,updatedAt:null,sugs:[],kind:'nudge',err:'',goals:null,tasks:null};
+  var S={session:null,owner:null,link:null,summary:null,updatedAt:null,sugs:[],kind:'nudge',err:'',share:null};
 
   function dkey(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   function weekKey(){var n=new Date(),b=(n.getDay()-6+7)%7;return dkey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-b));}
@@ -215,19 +215,21 @@ button:disabled{opacity:.55}
       (Number(t.tasksOpen)>0? '<p class="muted" style="margin-top:8px">فاضل '+ar(t.tasksOpen)+' مهمة النهاردة</p>':'')+
     '</div>';
 
-    var G=(S.goals&&S.goals.goals)||[];
-    var tk=dkey();
-    var active=G.filter(function(g){
-      var stt=g.st||(g.done?'done':'on');
-      return stt==='on' && !(g.start&&g.start>tk);
-    });
-    if(active.length){
+    var SH=S.share||{};
+    var G=SH.goals||[];
+    if(G.length){
       html+='<div class="card"><h2>أهدافها الشغالة</h2>';
-      active.forEach(function(g){
-        var w=g.ward||{}, pct=0, sub='';
-        if(w.kind==='hours'&&w.n){ var h=weekHours(g); pct=Math.min(1,h/w.n); sub=ar(h)+' من '+ar(w.n)+' ساعة الأسبوع ده'; }
-        else if(w.kind==='hours'){ sub='لسه محددتيش ساعات الأسبوع'; }
-        else if(w.kind==='pages'){ var dd=weekDone(g); pct=Math.min(1,dd/7); sub=ar(dd)+' يوم من ٧ الأسبوع ده'; }
+      G.forEach(function(g){
+        var pct=0, sub='';
+        if(g.kind==='hours'&&Number(g.target)>0){
+          pct=Math.min(1,Number(g.week_hours||0)/Number(g.target));
+          sub=ar(g.week_hours||0)+' من '+ar(g.target)+' ساعة الأسبوع ده';
+        } else if(g.kind==='hours'){
+          sub='لسه محددتيش ساعات الأسبوع';
+        } else {
+          pct=Math.min(1,Number(g.week_days||0)/7);
+          sub=ar(g.week_days||0)+' يوم من ٧ الأسبوع ده';
+        }
         html+='<div style="padding:9px 0;border-bottom:1px solid rgba(58,42,40,.06)">'+
           '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'+
             '<span style="font-weight:600;font-size:13px">'+esc(g.t)+'</span>'+
@@ -237,14 +239,10 @@ button:disabled{opacity:.55}
           '<div class="bar"><i style="width:'+Math.round(pct*100)+'%"></i></div>'+
         '</div>';
       });
-      var rp=S.goals&&S.goals.rewardPick;
-      if(rp&&rp.text&&rp.week===weekKey()){
-        html+='<div class="block"><b>مكافأة الأسبوع</b>'+esc(rp.text)+'</div>';
-      }
       html+='</div>';
     }
 
-    var TK=(S.tasks||[]).filter(function(x){return !x.done;});
+    var TK=SH.tasks||[];
     if(TK.length){
       html+='<div class="card"><h2>مهامها</h2>';
       TK.slice(0,8).forEach(function(x){
@@ -350,17 +348,14 @@ button:disabled{opacity:.55}
       return Promise.all([
         api('/rest/v1/ghiras_shared?select=summary,updated_at&owner_id=eq.'+S.owner),
         api('/rest/v1/ghiras_suggestions?select=id,kind,body,status,created_at&owner_id=eq.'+S.owner+'&from_id=eq.'+(S.session.user||{}).id+'&order=created_at.desc&limit=20'),
-        api('/rest/v1/ghiras_state?select=key,data&owner_id=eq.'+S.owner+'&key=in.(gh.goals.v1,gh.tasks.v1)')
+        api('/rest/v1/ghiras_share?select=payload,updated_at&owner_id=eq.'+S.owner)
       ]).then(function(res){
         var sh=(res[0]||[])[0];
         S.summary=sh?sh.summary:null;
         S.updatedAt=sh?sh.updated_at:null;
         S.sugs=res[1]||[];
-        S.goals=null; S.tasks=null;
-        (res[2]||[]).forEach(function(row){
-          if(row.key==='gh.goals.v1') S.goals=row.data;
-          if(row.key==='gh.tasks.v1') S.tasks=row.data;
-        });
+        var sr=(res[2]||[])[0];
+        S.share=sr?sr.payload:null;
       });
     });
   }
