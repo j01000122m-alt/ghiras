@@ -1205,6 +1205,26 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     return navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { return null; });
   }
 
+  function ensurePushFresh(force) {
+    if (!pushSupported()) return Promise.resolve(false);
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return Promise.resolve(false);
+    if (!signedIn()) return Promise.resolve(false);
+    return regSw().then(function (reg) {
+      if (!reg) return false;
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (!sub) return enablePush().then(function () { return true; }).catch(function () { return false; });
+        var j = sub.toJSON();
+        return api('/rest/v1/gh_push_subs?select=endpoint,gone&endpoint=eq.' + encodeURIComponent(j.endpoint)).then(function (rows) {
+          if (!rows || !rows.length) return enablePush().then(function () { return true; }).catch(function () { return false; });
+          if (!force && rows[0].gone !== true) return false;
+          return sub.unsubscribe().catch(function () { }).then(function () {
+            return enablePush().then(function () { return true; }).catch(function () { return false; });
+          });
+        }).catch(function () { return false; });
+      });
+    }).catch(function () { return false; });
+  }
+
   function enablePush() {
     if (!pushSupported()) return Promise.reject(new Error('المتصفح ده مش بيدعم الإشعارات.'));
     return regSw().then(function (reg) {
@@ -1227,6 +1247,7 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
           owner_id: myId(),
           p256dh: j.keys.p256dh,
           auth: j.keys.auth,
+          gone: false,
           tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo'),
           ua: navigator.userAgent
         }
@@ -1294,6 +1315,18 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       return;
     }
 
+    var renew = el('button', { class: 'ghx-b', type: 'button', text: 'جدّدي الإشعارات' });
+    var renewMsg = el('p', { class: 'ghx-muted', style: 'margin-top:6px' });
+    renew.addEventListener('click', function () {
+      renew.disabled = true;
+      renewMsg.textContent = 'بجدد الإشعارات...';
+      ensurePushFresh(true).then(function (ok) {
+        renew.disabled = false;
+        renewMsg.textContent = ok ? 'اتجددت، الإشعارات هتوصل من تاني.' : 'مش قادرة أجددها دلوقتي. جربي تاني بعد شوية.';
+        loadList();
+      });
+    });
+
     var listBox = el('div', { style: 'margin-top:6px' }, [el('p', { class: 'ghx-muted', text: 'بجيب التذكيرات...' })]);
     box.appendChild(listBox);
 
@@ -1326,6 +1359,9 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
         listBox.appendChild(el('p', { class: 'ghx-muted', text: 'مش قادرة أجيب التذكيرات (يمكن مفيش نت).' }));
       });
     }
+
+    box.appendChild(el('div', { class: 'ghx-row', style: 'margin-top:10px' }, [renew]));
+    box.appendChild(renewMsg);
 
     var DEFAULT_REM = 'وقفة صغيرة مع نفسك 🌿';
     var time = el('input', { class: 'ghx-in', type: 'time', value: '20:00', style: 'max-width:130px' });
@@ -1386,6 +1422,7 @@ var SEED_LECTURE_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     injectCss();
     buildHeroBanner();
     buildDock();
+    setTimeout(function () { ensurePushFresh(false); }, 2500);
 
     try {
       var origSet = Storage.prototype.setItem;
